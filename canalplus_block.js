@@ -37,21 +37,16 @@ function set_video_time(video, time) {
     console.log("Bypass pub");
 }
 
+function click_element(el) {
+    if (el == null) { return; }
+    const r = el.getBoundingClientRect();
+    const o = { bubbles: true, cancelable: true, view: window, button: 0,
+                clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(t =>
+        el.dispatchEvent(t.startsWith("pointer") ? new PointerEvent(t, o) : new MouseEvent(t, o)));
+}
+
 function bypass_pub() {
-    const skipPubYoutube = document.querySelector('[id^="skip-button:"]');
-    if (skipPubYoutube != null) {
-        skipPubYoutube.click();
-        console.log("[YouTube] Bypass pub");
-        return;
-    }
-
-    const skipInvestigationYoutube = document.querySelector('.ytp-ad-skip-button-modern.ytp-button.ytp-ad-skip-button-icon-delhi');
-    if (skipInvestigationYoutube != null) {
-        skipInvestigationYoutube.click();
-        console.log("[YouTube - Investigation] Bypass pub");
-        return;
-    }
-
     const video = document.querySelector("video");
     if (is_valid_video(video)) {
         set_video_time(video, video.duration - 0.1);
@@ -61,6 +56,21 @@ function bypass_pub() {
                 set_video_time(video, video.duration - 0.1);
             }
         }, { once: true });
+    }
+
+    const skipPubYoutube = document.querySelector('[id^="skip-button:"]');
+    if (skipPubYoutube != null && skipPubYoutube.offsetParent !== null) {
+        click_element(skipPubYoutube);
+
+        console.log("[YouTube] Bypass pub");
+        return;
+    }
+
+    const skipInvestigationYoutube = document.querySelector('.ytp-ad-skip-button-modern.ytp-button.ytp-ad-skip-button-icon-delhi');
+    if (skipInvestigationYoutube != null) {
+        skipInvestigationYoutube.click();
+        console.log("[YouTube - Investigation] Bypass pub");
+        return;
     }
 }
 

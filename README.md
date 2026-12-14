@@ -1,55 +1,76 @@
 # No Pub
 
-`No Pub` is a browser extension that automatically skips advertisements on
-Canal+ and myCanal and YouTube.
+`No Pub` is a browser extension that detects advertisements on Canal+, myCanal, and YouTube and automatically skips or speeds through them.
 
-The extension runs on Canal+ pages and detects video advertisements. When an
-advertisement is detected, it moves the video close to the end and starts
-playback automatically.
+The extension runs on supported pages and acts when an advertisement is detected, with no additional configuration required.
 
-## Supported websites
+## Why use this extension?
 
-The extension runs on:
+Advertisements can interrupt playback on some platforms. This extension aims to resume playback automatically as soon as an advertisement is detected and finished.
 
-- `*.canalplus.com`
-- `*.youtube.com`
+It allows you to:
 
-## Quick installation
+- skip or speed through advertisements on Canal+ and myCanal,
+- skip or speed through advertisements on YouTube,
+- display a welcome page on first use,
+- request the required permissions only when they are used.
 
-### Chrome / Edge
+## How it works
 
-1. Open your browser.
-2. Go to `chrome://extensions` or `edge://extensions`.
-3. Enable **Developer mode**.
-4. Click **Load unpacked**.
-5. Select the `no_pub` project folder.
-6. The extension will appear in your browser.
+The extension uses a background script and a `content script` declared in `manifest.json`.
 
-### Firefox
+It runs on the following domains:
 
-1. Open Firefox.
-2. Go to `about:addons`.
-3. Select the **Extensions** tab.
-4. Enable **Developer mode**.
-5. Click **Load Temporary Add-on**.
-6. Select the `manifest.json` file from the `no_pub` project folder.
-7. The extension will be installed temporarily for testing.
+- `https://*.canalplus.com/*`
+- `https://*.youtube.com/*`
+
+The content script monitors the page, detects advertisements, and advances playback past them. The background script manages permissions and opens the welcome page.
+
+## What the extension does
+
+### 1. Canal+ and myCanal
+
+The extension detects advertisements on Canal+ pages and advances playback quickly until the advertisement is over.
+
+### 2. YouTube
+
+The extension monitors YouTube advertisements and attempts to skip them automatically when possible.
+
+### 3. Welcome page
+
+A simple welcome page explains the extension features and allows the required permissions to be managed.
+
+---
+
+## Installation
+
+### Firefox and Firefox-compatible browsers
+
+1. Open the [latest Release](https://github.com/Vitroze/no_pub/releases/latest).
+2. Download `no-pub.xpi` from the **Assets** section.
+3. Open the downloaded file with Firefox and confirm the installation.
+
+The XPI file is signed by Mozilla before publication. Firefox-based browsers may apply their own signature or compatibility restrictions.
+
+### Chrome, Edge, Brave, Opera, and Vivaldi
+
+These browsers do not support the XPI format. To install the extension from source:
+
+1. Download the **Source code (zip)** archive from the Release Assets and extract it.
+2. Open the browser extensions page:
+   - Chrome: `chrome://extensions`
+   - Edge: `edge://extensions`
+   - Brave: `brave://extensions`
+   - Opera: `opera://extensions`
+   - Vivaldi: `vivaldi://extensions`
+3. Enable developer mode.
+4. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
 
 ## Usage
 
 Once installed:
 
-1. Open Canal+ or myCanal or YouTube in your browser.
-2. Start watching a video.
-3. The extension automatically detects and skips advertisements.
-
-No additional configuration is required.
-
-## Project structure
-
-```text
-no_pub/
-├── canalplus_block.js
-├── manifest.json
-└── README.md
-```
+- open Canal+ or YouTube,
+- start a video,
+- the extension automatically checks for advertisements,
+- playback resumes normally after the advertisement.

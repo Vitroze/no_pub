@@ -6,14 +6,14 @@ A browser extension that automatically skips or speeds through ads on:
 - [YouTube](https://www.youtube.com/)
 - [Disney+](https://www.disneyplus.com/)
 
-No additional configuration is required after installation.
+Accept the site-access request during installation; no further setup is needed.
 
 ## Why use this extension?
 
 No Pub is focused on a few streaming and video platforms instead of trying to be a general-purpose ad blocker.
 
 - **Purpose-built:** its ad detection is tailored to Canal+, YouTube, and Disney+.
-- **Simple:** install the extension, open a supported website, and playback resumes automatically.
+- **Simple:** accept site access during installation, then playback resumes automatically when an ad is detected.
 - **Focused:** it does not require an account or a separate configuration panel.
 - **No network-level ad blocking:** No Pub detects ad indicators in the player and tries to seek past the ad or use YouTube's skip button; it does not block ad network requests. This is a different approach, not an undetectable one: streaming platforms may still detect playback manipulation or change their players.
 - **Public source:** the code is available on GitHub and contributions are welcome.
@@ -58,7 +58,7 @@ Want No Pub to support another streaming platform? [Open an issue](https://githu
 
 ## Usage
 
-Open a supported website and start playing a video. The extension detects ads and advances playback automatically.
+Open a supported website and start a video. After you accept the site-access request during installation, the extension detects ads and advances playback automatically.
 
 ## Contributing
 

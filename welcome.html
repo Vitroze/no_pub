@@ -1,20 +1,28 @@
 <meta charset="utf-8" />
 <style>
   body {
-    width: 280px;
+    width: 300px;
     margin: 0;
     padding: 16px;
-    font: 14px system-ui;
+    color: #1f2937;
+    font: 14px/1.45 system-ui, sans-serif;
   }
-  button {
-    width: 100%;
-    padding: 8px;
-    margin-top: 8px;
-  }
+  h3, h4 { margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  hr { margin: 16px 0; border: 0; border-top: 1px solid #e5e7eb; }
+  ul { margin: 0; padding-left: 18px; }
+  li + li { margin-top: 5px; }
+  a { color: #1d4ed8; }
 </style>
-<h3 style="margin: 0">No Pub</h3>
-<p id="msg">
-  Authorization is required to post on Canal+, YouTube, and Disney+.
-</p>
-<button id="ok">Autoriser</button>
-<script src="welcome.js"></script>
+<h3>No Pub</h3>
+<p>No Pub requests access to supported sites when installed. Once installed, it skips ads automatically during playback.</p>
+<hr>
+<section aria-labelledby="feedback-title">
+  <h4 id="feedback-title">Help improve No Pub</h4>
+  <p>Send feedback or request support for another platform on GitHub:</p>
+  <ul>
+    <li><a href="https://github.com/Vitroze/no_pub/issues/new?title=Suggestion%3A%20" target="_blank" rel="noopener noreferrer">Suggest a feature</a></li>
+    <li><a href="https://github.com/Vitroze/no_pub/issues/new?title=Bug%20report%3A%20" target="_blank" rel="noopener noreferrer">Report a bug</a></li>
+    <li><a href="https://github.com/Vitroze/no_pub/issues/new?title=Compatibility%20request%3A%20" target="_blank" rel="noopener noreferrer">Request another platform</a></li>
+  </ul>
+</section>

@@ -15,14 +15,20 @@
     "*://*.youtube.com/*",
     "*://*.disneyplus.com/*"
   ],
-  "icons": { "48": "icon.svg", "96": "icon.svg" },
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg",
+    "128": "icon.svg"
+  },
   "action": {
     "default_icon": "icon.svg",
     "default_title": "No Pub",
-    "default_popup": "welcome.html",
-    "default_area": "navbar"
+    "default_popup": "welcome.html"
   },
-  "background": { "scripts": ["background.js"] },
+  "background": {
+    "scripts": ["background.js"],
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": [

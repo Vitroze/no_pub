@@ -1,4 +1,4 @@
-name: Publish signed XPI
+name: Publish browser extensions
 
 on:
   release:
@@ -24,7 +24,7 @@ jobs:
       - name: Prepare extension source
         run: |
           mkdir dist
-          cp manifest.json background.js canalplus_block.js welcome.html welcome.js icon.svg dist/
+          cp manifest.json background.js canalplus_block.js welcome.html icon.svg dist/
 
       - name: Sign extension with Mozilla
         env:
@@ -40,7 +40,7 @@ jobs:
           if web-ext sign \
             --source-dir dist \
             --artifacts-dir artifacts \
-            --channel unlisted \
+            --channel listed \
             --api-key "$AMO_JWT_ISSUER" \
             --api-secret "$AMO_JWT_SECRET" >"$sign_log" 2>&1; then
             cat "$sign_log"
@@ -82,6 +82,10 @@ jobs:
 
       - name: Generate release changelog and add installation guide
         uses: actions/github-script@v7
+        env:
+          AMO_LISTING_URL: ${{ vars.AMO_LISTING_URL }}
+          CHROME_WEBSTORE_URL: ${{ vars.CHROME_WEBSTORE_URL }}
+          SAFARI_APP_STORE_URL: ${{ vars.SAFARI_APP_STORE_URL }}
         with:
           script: |
             const changelogStart = "<!-- auto-changelog -->";
@@ -188,6 +192,18 @@ jobs:
               "",
               "Enable developer mode, click **Load unpacked**, and select the extracted folder containing `manifest.json`.",
             ].join("\n");
+            const storeLinks = [
+              ["Firefox", process.env.AMO_LISTING_URL],
+              ["Chrome", process.env.CHROME_WEBSTORE_URL],
+              ["Safari", process.env.SAFARI_APP_STORE_URL],
+            ].filter(([, url]) => url);
+            const storeSection = storeLinks.length
+              ? [
+                  "## Install from the official stores",
+                  "",
+                  ...storeLinks.map(([browser, url]) => `- [${browser}](${url})`),
+                ].join("\n")
+              : "";
             const originalBody = (release.body || "")
               .replace(/<!-- auto-changelog -->[\s\S]*?<!-- \/auto-changelog -->\s*/g, "")
               .replace(/<!-- browser-installation-guide -->[\s\S]*$/g, "")
@@ -199,6 +215,7 @@ jobs:
               changelogEnd,
               guideMarker,
               guide,
+              storeSection,
             ]
               .map((section) => section.trim())
               .filter(Boolean)
@@ -210,3 +227,91 @@ jobs:
               release_id: releaseId,
               body,
             });
+
+  publish-chrome:
+    if: ${{ vars.CHROME_WEBSTORE_PUBLISHER_ID != '' && vars.CHROME_WEBSTORE_ITEM_ID != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Prepare Chrome package
+        run: |
+          mkdir chrome-dist
+          cp manifest.json background.js canalplus_block.js welcome.html icon.svg chrome-dist/
+          sudo apt-get update
+          sudo apt-get install --yes librsvg2-bin
+          rsvg-convert --width=128 --height=128 --output=chrome-dist/icon.png chrome-dist/icon.svg
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = "chrome-dist/manifest.json";
+          const manifest = JSON.parse(fs.readFileSync(path, "utf8"));
+          delete manifest.browser_specific_settings;
+          delete manifest.background.scripts;
+          manifest.icons = {
+            48: "icon.png",
+            96: "icon.png",
+            128: "icon.png",
+          };
+          manifest.action.default_icon = "icon.png";
+          fs.writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
+          NODE
+          rm chrome-dist/icon.svg
+          (cd chrome-dist && zip -qr "$RUNNER_TEMP/no-pub-chrome.zip" .)
+
+      - name: Upload and submit to Chrome Web Store
+        env:
+          CHROME_WEBSTORE_PUBLISHER_ID: ${{ vars.CHROME_WEBSTORE_PUBLISHER_ID }}
+          CHROME_WEBSTORE_ITEM_ID: ${{ vars.CHROME_WEBSTORE_ITEM_ID }}
+          CHROME_WEBSTORE_CLIENT_ID: ${{ secrets.CHROME_WEBSTORE_CLIENT_ID }}
+          CHROME_WEBSTORE_CLIENT_SECRET: ${{ secrets.CHROME_WEBSTORE_CLIENT_SECRET }}
+          CHROME_WEBSTORE_REFRESH_TOKEN: ${{ secrets.CHROME_WEBSTORE_REFRESH_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${CHROME_WEBSTORE_CLIENT_ID:?Missing CHROME_WEBSTORE_CLIENT_ID secret}"
+          : "${CHROME_WEBSTORE_CLIENT_SECRET:?Missing CHROME_WEBSTORE_CLIENT_SECRET secret}"
+          : "${CHROME_WEBSTORE_REFRESH_TOKEN:?Missing CHROME_WEBSTORE_REFRESH_TOKEN secret}"
+
+          token_response="$(curl --fail-with-body --silent --show-error \
+            --request POST https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=$CHROME_WEBSTORE_CLIENT_ID" \
+            --data-urlencode "client_secret=$CHROME_WEBSTORE_CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$CHROME_WEBSTORE_REFRESH_TOKEN" \
+            --data-urlencode "grant_type=refresh_token")"
+          access_token="$(jq -er '.access_token' <<<"$token_response")"
+          item_path="publishers/${CHROME_WEBSTORE_PUBLISHER_ID}/items/${CHROME_WEBSTORE_ITEM_ID}"
+          upload_url="https://chromewebstore.googleapis.com/upload/v2/${item_path}:upload"
+          upload_response="$(curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $access_token" \
+            --upload-file "$RUNNER_TEMP/no-pub-chrome.zip" \
+            "$upload_url")"
+          upload_state="$(jq -er '.uploadState' <<<"$upload_response")"
+
+          if [ "$upload_state" = "IN_PROGRESS" ]; then
+            for attempt in $(seq 1 30); do
+              sleep 10
+              status="$(curl --fail-with-body --silent --show-error \
+                --header "Authorization: Bearer $access_token" \
+                "https://chromewebstore.googleapis.com/v2/${item_path}:fetchStatus")"
+              upload_state="$(jq -r '.lastAsyncUploadState // "UNKNOWN"' <<<"$status")"
+              if [ "$upload_state" != "IN_PROGRESS" ]; then
+                break
+              fi
+            done
+          fi
+
+          if [ "$upload_state" != "SUCCEEDED" ]; then
+            echo "Chrome Web Store upload did not complete successfully (state: $upload_state)."
+            exit 1
+          fi
+
+          publish_response="$(curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $access_token" \
+            "https://chromewebstore.googleapis.com/v2/${item_path}:publish")"
+          jq '{itemId, state}' <<<"$publish_response"

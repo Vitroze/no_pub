@@ -1,6 +1,6 @@
 # No Pub
 
-`No Pub` is a browser extension that detects advertisements on Canal+, myCanal, and YouTube and automatically skips or speeds through them.
+`No Pub` is a browser extension that detects advertisements on Canal+, myCanal, YouTube, and Disney+ and automatically skips or speeds through them.
 
 The extension runs on supported pages and acts when an advertisement is detected, with no additional configuration required.
 
@@ -12,6 +12,7 @@ It allows you to:
 
 - skip or speed through advertisements on Canal+ and myCanal,
 - skip or speed through advertisements on YouTube,
+- skip or speed through advertisements on Disney+,
 - display a welcome page on first use,
 - request the required permissions only when they are used.
 
@@ -23,6 +24,7 @@ It runs on the following domains:
 
 - `https://*.canalplus.com/*`
 - `https://*.youtube.com/*`
+- `https://*.disneyplus.com/*`
 
 The content script monitors the page, detects advertisements, and advances playback past them. The background script manages permissions and opens the welcome page.
 
@@ -36,7 +38,11 @@ The extension detects advertisements on Canal+ pages and advances playback quick
 
 The extension monitors YouTube advertisements and attempts to skip them automatically when possible.
 
-### 3. Welcome page
+### 3. Disney+
+
+The extension detects advertisements on Disney+ pages and advances playback quickly until the advertisement is over.
+
+### 4. Welcome page
 
 A simple welcome page explains the extension features and allows the required permissions to be managed.
 
@@ -70,7 +76,7 @@ These browsers do not support the XPI format. To install the extension from sour
 
 Once installed:
 
-- open Canal+ or YouTube,
+- open Canal+, YouTube, or Disney+,
 - start a video,
 - the extension automatically checks for advertisements,
 - playback resumes normally after the advertisement.

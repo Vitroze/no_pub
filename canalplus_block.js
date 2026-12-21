@@ -2,12 +2,34 @@ function get_url() {
     return window.location.hostname.toLowerCase();
 }
 
+function queryDeep(selector, root = document) {
+    const found = root.querySelector(selector);
+    if (found) { return found; }
+
+    for (const el of root.querySelectorAll('*')) {
+        if (el.shadowRoot) {
+            const foundInShadow = queryDeep(selector, el.shadowRoot);
+            if (foundInShadow) { return foundInShadow; }
+        }
+    }
+
+    return null;
+}
+
+function is_visible(el) {
+    if (!el) { return false; }
+    return el.childElementCount > 0;
+}
+
 function get_pub() {
     const base_url = get_url();
+
     if (base_url.includes("canalplus.com")) {
-        return document.querySelector('[data-testid="webAdControls"]') != null;
+        return queryDeep('[data-testid="webAdControls"]') != null;
     } else if (base_url.includes("youtube.com")) {
-        return document.querySelector('.ytp-ad-player-overlay-layout__ad-info-container') != null || document.querySelector('[id^="skip-button:"]') != null || document.querySelector('.ytp-ad-skip-button-modern.ytp-button.ytp-ad-skip-button-icon-delhi') != null;
+        return queryDeep('.ytp-ad-player-overlay-layout__ad-info-container') != null || queryDeep('[id^="skip-button:"]') != null || queryDeep('.ytp-ad-skip-button-modern.ytp-button.ytp-ad-skip-button-icon-delhi') != null;
+    } else if (base_url.includes("disneyplus.com")) {
+        return queryDeep('[data-qa="ad-badge-overlay.container"]') != null;
     }
 
     return false;
@@ -16,7 +38,7 @@ function get_pub() {
 function play_video(video) {
     const base_url = get_url();
     if (base_url.includes("youtube.com")) {
-        const play_button = document.querySelector('.ytp-large-play-button ytp-button');
+        const play_button = queryDeep('.ytp-large-play-button.ytp-button');
         if (play_button != null) {
             play_button.click();
         }
@@ -25,7 +47,48 @@ function play_video(video) {
     }
 }
 
-function is_valid_video(video) { return video != null && Number.isFinite(video.duration) && video.duration > 0; }
+function get_video() {
+    const base_url = get_url();
+    if (base_url.includes("disneyplus.com")) {
+        return queryDeep('video[id^="hivePlayer"].hive-video');
+    }
+
+    return queryDeep("video");
+}
+
+function get_plage_disneyplus() {
+    const video = get_video();
+    if (!video || video.seekable.length === 0) { return null; }
+
+    const start = video.seekable.start(0);
+    const end = video.seekable.end(0);
+    return { start, end };
+}
+
+function get_duration(video) {
+    const base_url = get_url();
+    if (base_url.includes("disneyplus.com")) {
+        const plage = get_plage_disneyplus();
+        if (plage == null) { return 0; }
+        return plage.end;
+    }
+
+    return video.duration;
+}
+
+function is_valid_video(video) {
+    if (video == null) { return false; }
+
+    const base_url = get_url();
+    if (base_url.includes("disneyplus.com")) {
+        const plage = get_plage_disneyplus();
+        if (plage == null) { return false; }
+        return plage.start >= 0 && plage.end > 0;
+    }
+
+    const duration = get_duration(video);
+    return Number.isFinite(duration) && duration > 0;
+}
 
 let cooldown = false;
 function set_video_time(video, time) {
@@ -47,39 +110,36 @@ function click_element(el) {
 }
 
 function bypass_pub() {
-    const video = document.querySelector("video");
+    const video = get_video();
     if (is_valid_video(video)) {
-        set_video_time(video, video.duration - 0.1);
-    } else if (video != null) {
-        video.addEventListener('loadedmetadata', () => {
-            if (is_valid_video(video)) {
-                set_video_time(video, video.duration - 0.1);
-            }
-        }, { once: true });
+        video.currentTime = get_duration(video) - 0.1;
+        video.play()?.catch(() => {});
+        console.log("Bypass pub");
     }
 
-    const skipPubYoutube = document.querySelector('[id^="skip-button:"]');
-    if (skipPubYoutube != null && skipPubYoutube.offsetParent !== null) {
-        click_element(skipPubYoutube);
-
-        console.log("[YouTube] Bypass pub");
-        return;
-    }
-
-    const skipInvestigationYoutube = document.querySelector('.ytp-ad-skip-button-modern.ytp-button.ytp-ad-skip-button-icon-delhi');
-    if (skipInvestigationYoutube != null) {
-        skipInvestigationYoutube.click();
-        console.log("[YouTube - Investigation] Bypass pub");
-        return;
+    const skipYoutube = queryDeep('[id^="skip-button:"]')
+        ?? queryDeep('.ytp-ad-skip-button-modern.ytp-button.ytp-ad-skip-button-icon-delhi');
+    if (skipYoutube != null && is_visible(skipYoutube)) {
+        skipYoutube.click();
+        console.log("[YouTube] Skip pub");
     }
 }
 
-const observer = new MutationObserver((_) => {
-    if (get_pub()) { bypass_pub(); }
-});
+let lastSeek = 0;
+function tick() {
+    if (!get_pub()) { return; }
 
-if (get_pub()) { bypass_pub(); }
+    const video = get_video();
+    if (!is_valid_video(video)) { return; }
+    if (video.currentTime >= get_duration(video) - 0.5) { return; }
 
-observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-testid'] });
+    const now = Date.now();
+    if (now - lastSeek < 350) { return; }
+    lastSeek = now;
 
-console.log("Canal+ pub bypasser loaded");
+    bypass_pub();
+}
+
+setInterval(tick, 250);
+
+console.log("No PUB extension loaded by Vitroze.");

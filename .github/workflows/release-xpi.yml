@@ -3,6 +3,12 @@ name: Publish browser extensions
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published release tag to sign and attach the XPI to
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -14,7 +20,7 @@ jobs:
       - name: Check out release source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.event.release.tag_name || inputs.release_tag }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -79,7 +85,7 @@ jobs:
       - name: Attach XPI to the Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.release.tag_name }}
+          tag_name: ${{ github.event.release.tag_name || inputs.release_tag }}
           files: no-pub.xpi
           overwrite_files: true
 
@@ -96,11 +102,14 @@ jobs:
             const changelogEnd = "<!-- /auto-changelog -->";
             const guideMarker = "<!-- browser-installation-guide -->";
             const { owner, repo } = context.repo;
-            const releaseId = context.payload.release.id;
-            const { data: release } = await github.rest.repos.getRelease({
+            const releaseTag =
+              context.payload.release?.tag_name ??
+              context.payload.inputs?.release_tag;
+            if (!releaseTag) throw new Error("A published release tag is required.");
+            const { data: release } = await github.rest.repos.getReleaseByTag({
               owner,
               repo,
-              release_id: releaseId,
+              tag: releaseTag,
             });
 
             const releases = await github.paginate(github.rest.repos.listReleases, {
@@ -234,7 +243,7 @@ jobs:
             });
 
   publish-chrome:
-    if: ${{ vars.CHROME_WEBSTORE_PUBLISHER_ID != '' && vars.CHROME_WEBSTORE_ITEM_ID != '' }}
+    if: ${{ github.event_name == 'release' && vars.CHROME_WEBSTORE_PUBLISHER_ID != '' && vars.CHROME_WEBSTORE_ITEM_ID != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -322,7 +331,7 @@ jobs:
           jq '{itemId, state}' <<<"$publish_response"
 
   publish-edge:
-    if: ${{ vars.EDGE_PRODUCT_ID != '' }}
+    if: ${{ github.event_name == 'release' && vars.EDGE_PRODUCT_ID != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

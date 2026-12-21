@@ -2,9 +2,9 @@
 
 A browser extension that automatically skips or speeds through ads on:
 
-- Canal+ and myCanal
-- YouTube
-- Disney+
+- [Canal+ and myCANAL](https://www.canalplus.com/)
+- [YouTube](https://www.youtube.com/)
+- [Disney+](https://www.disneyplus.com/)
 
 No additional configuration is required after installation.
 

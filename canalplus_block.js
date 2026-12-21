@@ -5,7 +5,7 @@ function get_url() {
 function get_pub() {
     const base_url = get_url();
     if (base_url.includes("canalplus.com")) {
-        return document.querySelector('span[data-testid="remainingTimeAd"]') != null;
+        return document.querySelector('[data-testid="webAdControls"]') != null;
     } else if (base_url.includes("youtube.com")) {
         return document.querySelector('.ytp-ad-player-overlay-layout__ad-info-container') != null || document.querySelector('[id^="skip-button:"]') != null || document.querySelector('.ytp-ad-skip-button-modern.ytp-button.ytp-ad-skip-button-icon-delhi') != null;
     }

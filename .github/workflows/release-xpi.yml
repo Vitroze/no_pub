@@ -42,7 +42,17 @@ jobs:
           extension_id="$(node -p "require('./manifest.json').browser_specific_settings.gecko.id")"
           sign_log="$(mktemp)"
           amo_metadata="$(mktemp)"
-          printf '%s\n' '{"version":{"license":"all-rights-reserved"}}' >"$amo_metadata"
+          cat >"$amo_metadata" <<'JSON'
+          {
+            "summary": {
+              "fr": "Passe automatiquement les publicités sur Canal+, YouTube et Disney+."
+            },
+            "categories": ["other"],
+            "version": {
+              "license": "all-rights-reserved"
+            }
+          }
+          JSON
           trap 'rm -f "$sign_log" "$amo_metadata"' EXIT
 
           if web-ext sign \

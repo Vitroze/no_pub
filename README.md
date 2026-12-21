@@ -15,6 +15,7 @@ No Pub is focused on a few streaming and video platforms instead of trying to be
 - **Purpose-built:** its ad detection is tailored to Canal+, YouTube, and Disney+.
 - **Simple:** install the extension, open a supported website, and playback resumes automatically.
 - **Focused:** it does not require an account or a separate configuration panel.
+- **No network-level ad blocking:** No Pub detects ad indicators in the player and tries to seek past the ad or use YouTube's skip button; it does not block ad network requests. This is a different approach, not an undetectable one: streaming platforms may still detect playback manipulation or change their players.
 - **Public source:** the code is available on GitHub and contributions are welcome.
 
 Other extensions may provide broader web coverage or additional features. No Pub is useful when you want a small extension dedicated to these specific platforms.
@@ -32,6 +33,10 @@ Other extensions may provide broader web coverage or additional features. No Pub
 - `https://*.canalplus.com/*`
 - `https://*.youtube.com/*`
 - `https://*.disneyplus.com/*`
+
+## Request support for another platform
+
+Want No Pub to support another streaming platform? [Open an issue](https://github.com/Vitroze/no_pub/issues/new) and include the platform name, the page URL, your browser and version, and how the ads behave. Do not include passwords or other sensitive information.
 
 ## Installation
 

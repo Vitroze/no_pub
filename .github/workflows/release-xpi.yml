@@ -85,6 +85,7 @@ jobs:
         env:
           AMO_LISTING_URL: ${{ vars.AMO_LISTING_URL }}
           CHROME_WEBSTORE_URL: ${{ vars.CHROME_WEBSTORE_URL }}
+          EDGE_ADDONS_URL: ${{ vars.EDGE_ADDONS_URL }}
           SAFARI_APP_STORE_URL: ${{ vars.SAFARI_APP_STORE_URL }}
         with:
           script: |
@@ -195,6 +196,7 @@ jobs:
             const storeLinks = [
               ["Firefox", process.env.AMO_LISTING_URL],
               ["Chrome", process.env.CHROME_WEBSTORE_URL],
+              ["Microsoft Edge", process.env.EDGE_ADDONS_URL],
               ["Safari", process.env.SAFARI_APP_STORE_URL],
             ].filter(([, url]) => url);
             const storeSection = storeLinks.length
@@ -315,3 +317,147 @@ jobs:
             --header "Authorization: Bearer $access_token" \
             "https://chromewebstore.googleapis.com/v2/${item_path}:publish")"
           jq '{itemId, state}' <<<"$publish_response"
+
+  publish-edge:
+    if: ${{ vars.EDGE_PRODUCT_ID != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: edge-addons-publish
+      cancel-in-progress: false
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Prepare Edge Add-ons package
+        run: |
+          set -euo pipefail
+          mkdir edge-dist
+          cp manifest.json background.js canalplus_block.js welcome.html icon.svg edge-dist/
+          sudo apt-get update
+          sudo apt-get install --yes librsvg2-bin
+          rsvg-convert --width=128 --height=128 --output=edge-dist/icon.png edge-dist/icon.svg
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = "edge-dist/manifest.json";
+          const manifest = JSON.parse(fs.readFileSync(path, "utf8"));
+          delete manifest.browser_specific_settings;
+          delete manifest.background.scripts;
+          manifest.icons = {
+            48: "icon.png",
+            96: "icon.png",
+            128: "icon.png",
+          };
+          manifest.action.default_icon = "icon.png";
+          fs.writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
+          NODE
+          rm edge-dist/icon.svg
+          (cd edge-dist && zip -qr "$RUNNER_TEMP/no-pub-edge.zip" .)
+
+      - name: Upload package and submit to Microsoft Edge Add-ons
+        env:
+          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: |
+          set -euo pipefail
+          : "${EDGE_PRODUCT_ID:?Missing EDGE_PRODUCT_ID repository variable}"
+          : "${EDGE_CLIENT_ID:?Missing EDGE_CLIENT_ID secret}"
+          : "${EDGE_API_KEY:?Missing EDGE_API_KEY secret}"
+          if [[ ! "$EDGE_PRODUCT_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+            echo "EDGE_PRODUCT_ID must be the product GUID from Partner Center."
+            exit 1
+          fi
+
+          api="https://api.addons.microsoftedge.microsoft.com/v1/products/${EDGE_PRODUCT_ID}"
+          headers_file="$(mktemp)"
+          response_file="$(mktemp)"
+          trap 'rm -f "$headers_file" "$response_file"' EXIT
+
+          upload_status="$(curl --silent --show-error \
+            --output "$response_file" \
+            --dump-header "$headers_file" \
+            --write-out '%{http_code}' \
+            --request POST \
+            --header "Authorization: ApiKey $EDGE_API_KEY" \
+            --header "X-ClientID: $EDGE_CLIENT_ID" \
+            --header "Content-Type: application/zip" \
+            --data-binary "@$RUNNER_TEMP/no-pub-edge.zip" \
+            "$api/submissions/draft/package")"
+          if [ "$upload_status" != "202" ]; then
+            echo "Edge Add-ons package upload failed with HTTP $upload_status:"
+            cat "$response_file"
+            exit 1
+          fi
+
+          upload_operation="$(awk 'tolower($1) == "location:" { gsub("\r", "", $2); count = split($2, parts, "/"); print parts[count]; exit }' "$headers_file")"
+          if [[ ! "$upload_operation" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+            echo "Edge Add-ons returned an invalid package-upload operation ID."
+            exit 1
+          fi
+
+          poll_operation() {
+            local operation_path="$1"
+            local operation_id="$2"
+            local operation_status
+            local operation_url="$api/submissions/${operation_path:+$operation_path/}operations/${operation_id}"
+
+            for attempt in $(seq 1 60); do
+              curl --fail-with-body --silent --show-error \
+                --header "Authorization: ApiKey $EDGE_API_KEY" \
+                --header "X-ClientID: $EDGE_CLIENT_ID" \
+                "$operation_url" >"$response_file"
+              operation_status="$(jq -er '.status' "$response_file")"
+              case "$operation_status" in
+                Succeeded)
+                  cat "$response_file"
+                  return 0
+                  ;;
+                Failed)
+                  echo "Microsoft Edge Add-ons operation failed:"
+                  cat "$response_file"
+                  return 1
+                  ;;
+                InProgress)
+                  sleep 10
+                  ;;
+                *)
+                  echo "Unexpected Edge Add-ons operation status: $operation_status"
+                  cat "$response_file"
+                  return 1
+                  ;;
+              esac
+            done
+
+            echo "Timed out waiting for the Edge Add-ons operation to complete."
+            cat "$response_file"
+            return 1
+          }
+
+          poll_operation "draft/package" "$upload_operation"
+
+          : >"$headers_file"
+          publish_status="$(curl --silent --show-error \
+            --output "$response_file" \
+            --dump-header "$headers_file" \
+            --write-out '%{http_code}' \
+            --request POST \
+            --header "Authorization: ApiKey $EDGE_API_KEY" \
+            --header "X-ClientID: $EDGE_CLIENT_ID" \
+            "$api/submissions")"
+          if [ "$publish_status" != "202" ]; then
+            echo "Edge Add-ons submission failed with HTTP $publish_status:"
+            cat "$response_file"
+            exit 1
+          fi
+
+          publish_operation="$(awk 'tolower($1) == "location:" { gsub("\r", "", $2); count = split($2, parts, "/"); print parts[count]; exit }' "$headers_file")"
+          if [[ ! "$publish_operation" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+            echo "Edge Add-ons returned an invalid publish operation ID."
+            exit 1
+          fi
+
+          poll_operation "" "$publish_operation"

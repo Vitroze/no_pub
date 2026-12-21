@@ -1,4 +1,8 @@
-const ORIGINS = ["*://*.canalplus.com/*", "*://*.youtube.com/*"];
+const ORIGINS = [
+  "*://*.canalplus.com/*",
+  "*://*.youtube.com/*",
+  "*://*.disneyplus.com/*"
+];
 const msg = document.getElementById("msg");
 const btn = document.getElementById("ok");
 

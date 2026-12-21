@@ -1,4 +1,8 @@
-const ORIGINS = ["*://*.canalplus.com/*", "*://*.youtube.com/*"];
+const ORIGINS = [
+  "*://*.canalplus.com/*",
+  "*://*.youtube.com/*",
+  "*://*.disneyplus.com/*"
+];
 
 async function check() {
   const ok = await browser.permissions.contains({ origins: ORIGINS });

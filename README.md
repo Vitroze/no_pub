@@ -1,82 +1,60 @@
 # No Pub
 
-`No Pub` is a browser extension that detects advertisements on Canal+, myCanal, YouTube, and Disney+ and automatically skips or speeds through them.
+A browser extension that automatically skips or speeds through ads on:
 
-The extension runs on supported pages and acts when an advertisement is detected, with no additional configuration required.
+- Canal+ and myCanal
+- YouTube
+- Disney+
+
+No additional configuration is required after installation.
 
 ## Why use this extension?
 
-Advertisements can interrupt playback on some platforms. This extension aims to resume playback automatically as soon as an advertisement is detected and finished.
+No Pub is focused on a few streaming and video platforms instead of trying to be a general-purpose ad blocker.
 
-It allows you to:
+- **Purpose-built:** its ad detection is tailored to Canal+, YouTube, and Disney+.
+- **Simple:** install the extension, open a supported website, and playback resumes automatically.
+- **Focused:** it does not require an account or a separate configuration panel.
+- **Public source:** the code is available on GitHub and contributions are welcome.
 
-- skip or speed through advertisements on Canal+ and myCanal,
-- skip or speed through advertisements on YouTube,
-- skip or speed through advertisements on Disney+,
-- display a welcome page on first use,
-- request the required permissions only when they are used.
+Other extensions may provide broader web coverage or additional features. No Pub is useful when you want a small extension dedicated to these specific platforms.
 
-## How it works
+<div align="center">
+  <a href="https://github.com/Vitroze/no_pub/stargazers">
+    <img src="https://img.shields.io/github/stars/Vitroze/no_pub?style=social" alt="Star No Pub on GitHub">
+  </a>
+  <br>
+  <sub>If No Pub helps you, please give the project a star on GitHub.</sub>
+</div>
 
-The extension uses a background script and a `content script` declared in `manifest.json`.
-
-It runs on the following domains:
+## Supported sites
 
 - `https://*.canalplus.com/*`
 - `https://*.youtube.com/*`
 - `https://*.disneyplus.com/*`
 
-The content script monitors the page, detects advertisements, and advances playback past them. The background script manages permissions and opens the welcome page.
-
-## What the extension does
-
-### 1. Canal+ and myCanal
-
-The extension detects advertisements on Canal+ pages and advances playback quickly until the advertisement is over.
-
-### 2. YouTube
-
-The extension monitors YouTube advertisements and attempts to skip them automatically when possible.
-
-### 3. Disney+
-
-The extension detects advertisements on Disney+ pages and advances playback quickly until the advertisement is over.
-
-### 4. Welcome page
-
-A simple welcome page explains the extension features and allows the required permissions to be managed.
-
----
-
 ## Installation
 
-### Firefox and Firefox-compatible browsers
+### Firefox
 
-1. Open the [latest Release](https://github.com/Vitroze/no_pub/releases/latest).
-2. Download `no-pub.xpi` from the **Assets** section.
-3. Open the downloaded file with Firefox and confirm the installation.
+1. Open the [latest release](https://github.com/Vitroze/no_pub/releases/latest).
+2. Download `no-pub.xpi` from the Assets section.
+3. Open the file in Firefox and confirm the installation.
 
-The XPI file is signed by Mozilla before publication. Firefox-based browsers may apply their own signature or compatibility restrictions.
+### Chrome, Edge, Brave, and other Chromium browsers
 
-### Chrome, Edge, Brave, Opera, and Vivaldi
-
-These browsers do not support the XPI format. To install the extension from source:
-
-1. Download the **Source code (zip)** archive from the Release Assets and extract it.
-2. Open the browser extensions page:
+1. Download and extract the Source code (zip) archive from the latest release.
+2. Open the extensions page:
    - Chrome: `chrome://extensions`
    - Edge: `edge://extensions`
    - Brave: `brave://extensions`
-   - Opera: `opera://extensions`
-   - Vivaldi: `vivaldi://extensions`
 3. Enable developer mode.
-4. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
+4. Click **Load unpacked** and select the extracted folder.
 
 ## Usage
 
-Once installed:
+Open a supported website and start playing a video. The extension detects ads and advances playback automatically.
 
-- open Canal+, YouTube, or Disney+,
-- start a video,
-- the extension automatically checks for advertisements,
-- playback resumes normally after the advertisement.
+## Contributing
+
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and contribution guidelines.

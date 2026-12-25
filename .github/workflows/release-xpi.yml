@@ -472,6 +472,7 @@ jobs:
             --request POST \
             --header "Authorization: ApiKey $EDGE_API_KEY" \
             --header "X-ClientID: $EDGE_CLIENT_ID" \
+            --header "Content-Length: 0" \
             "$api/submissions")"
           if [ "$publish_status" != "202" ]; then
             echo "Edge Add-ons submission failed with HTTP $publish_status:"

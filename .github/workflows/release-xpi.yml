@@ -75,19 +75,22 @@ jobs:
               exit "$sign_status"
             fi
 
-            signed_xpi="$(find . -maxdepth 1 -type f -name "*-${version}.xpi" -print -quit)"
-            if [ -z "$signed_xpi" ]; then
-              echo "Version ${version} already exists on AMO. Commit its signed *-${version}.xpi file at the repository root."
-              exit 1
-            fi
+            echo "Version ${version} existe déjà sur AMO : téléchargement du XPI signé existant."
+            extension_id_uri="$(jq -rn --arg v "$extension_id" '$v | @uri')"
+            version_json="$(curl --fail-with-body --silent --show-error \
+              "https://addons.mozilla.org/api/v5/addons/addon/${extension_id_uri}/versions/${version}/")"
+            xpi_url="$(jq -er '.file.url' <<<"$version_json")"
+            curl --fail-with-body --silent --show-error --location \
+              --output "existing-${version}.xpi" "$xpi_url"
+            signed_xpi="existing-${version}.xpi"
 
             package_metadata="$(unzip -p "$signed_xpi" manifest.json | node -e 'let data = ""; process.stdin.on("data", chunk => data += chunk).on("end", () => { const manifest = JSON.parse(data); console.log(`${manifest.version}\t${manifest.browser_specific_settings.gecko.id}`); });')"
             IFS=$'\t' read -r package_version package_id <<< "$package_metadata"
             if [ "$package_version" != "$version" ] || [ "$package_id" != "$extension_id" ]; then
-              echo "The existing XPI does not match manifest version ${version} and add-on ID ${extension_id}."
+              echo "Le XPI téléchargé ne correspond pas à la version ${version} ni à l'ID ${extension_id}."
               exit 1
             fi
-            echo "Using the existing Mozilla-signed XPI for version ${version}."
+            echo "XPI signé par Mozilla pour la version ${version} récupéré depuis AMO."
           fi
 
           cp "$signed_xpi" no-pub.xpi
@@ -248,7 +251,7 @@ jobs:
             await github.rest.repos.updateRelease({
               owner,
               repo,
-              release_id: releaseId,
+              release_id: release.id,
               body,
             });
 
